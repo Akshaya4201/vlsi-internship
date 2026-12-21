@@ -1,0 +1,428 @@
+# Adaptive Traffic Signal Controller
+
+## Project Overview
+This project presents a Verilog-based adaptive traffic signal controller for a four-way road junction.
+
+The controller adjusts green signal duration based on traffic queue inputs and provides a pedestrian crossing phase.
+
+## Features
+- Four-way traffic input monitoring.
+- Adaptive green signal duration.
+- North-South and East-West traffic control.
+- Yellow signal transition.
+- Pedestrian crossing phase.
+
+## Tools Used
+- Xilinx Vivado
+- Verilog HDL
+- Behavioral Simulation
+
+## Project Files
+- `traffic_controller.v` – Main RTL design.
+- `traffic_controller_tb.v` – Testbench.
+- `traffic_waveform.png` – Simulation waveform screenshot.
+
+## Simulation
+The design was tested using a Verilog testbench in Vivado Behavioral Simulation.
+
+## Limitations
+This is a simulation-based prototype. Real traffic sensors, hardware signals and field testing are not included. The timing values represent clock cycles, not actual seconds.
+
+## Conclusion
+This project demonstrates how adaptive traffic signal control can be designed using Verilog HDL and simulated using Vivado.
+
+# Problem Description – Traffic Junction
+
+## 1. Problem in My Own Words
+
+The town has a busy four-way road junction where heavy traffic causes long queues, especially during evening hours. The existing traffic signals use fixed timings and do not adjust according to the number of vehicles waiting on each road.
+
+Because of this, some roads experience long waiting times while other roads may have less traffic. There is also no separate pedestrian crossing phase.
+
+## 2. People Affected
+
+- Daily commuters
+- Bus and other public transport drivers
+- Pedestrians
+- School students
+- Emergency vehicles
+- Local shop owners and residents
+
+## 3. Main Problems
+
+- Long traffic queues.
+- Delays in public transportation.
+- Fixed signal timings.
+- No traffic-based signal adjustment.
+- No dedicated pedestrian phase.
+- Risk of accidents when traffic signals are ignored.
+
+## 4. Monthly Cost Impact
+
+The exact monthly financial loss is not available because actual traffic and fuel-consumption data have not been collected.
+
+The possible costs include:
+- Extra fuel consumption due to waiting.
+- Loss of working time.
+- Bus delays.
+- Increased transportation expenses.
+
+A proper monthly cost estimate requires vehicle counts, average delay, fuel consumption and local fuel prices.
+
+## 5. Proposed Improvement
+
+An adaptive traffic signal controller can adjust green signal duration according to traffic queue inputs and provide a pedestrian crossing phase.
+
+The proposed design will first be demonstrated using Verilog HDL simulation in Vivado.
+
+# Client Proposal – Adaptive Traffic Signal Controller
+
+## 1. Proposed Solution
+
+I propose a Verilog-based adaptive traffic signal controller for the four-way junction. It adjusts green signal duration based on traffic queue inputs and includes a pedestrian crossing phase.
+
+## 2. Deliverables
+
+- Verilog RTL design.
+- Verilog testbench.
+- Vivado simulation waveform.
+- Project documentation.
+
+## 3. Estimated Timeline
+
+| Activity | Duration |
+|---|---|
+| Problem study and planning | 2 days |
+| RTL design | 3 days |
+| Testbench and simulation | 2 days |
+| Documentation | 1 day |
+| **Total** | **8 days** |
+
+## 4. Rough Cost
+
+The simulation prototype uses free Vivado tools and has no hardware cost.
+
+A real-world installation would require traffic sensors, controller hardware, installation and testing. Its cost needs a site survey and supplier quotations.
+
+## 5. Risks and Limitations
+
+- Traffic queue inputs are simulated, not measured using real sensors.
+- Actual signal timing needs field testing.
+- Pedestrian safety needs additional hardware and validation.
+- The current design is a prototype, not a certified road traffic controller.
+
+## 6. Success Measurement
+
+The client's target is to reduce the evening traffic queue by 40%.
+
+This target must be checked through before-and-after field measurements. The current simulation alone cannot prove this reduction.
+
+## 7. Conclusion
+
+This prototype demonstrates a possible low-cost approach to adaptive traffic signal control. Further hardware development and real-world testing are required before deployment.
+
+# Client Proposal – Adaptive Traffic Signal Controller
+
+## 1. Proposed Solution
+
+I propose an adaptive traffic signal controller for a four-way junction. It uses Verilog HDL to adjust green signal duration based on traffic queue inputs. It also includes a pedestrian crossing phase.
+
+## 2. Deliverables
+
+1. Verilog RTL source code.
+2. Verilog testbench.
+3. Vivado simulation waveform screenshot.
+4. Project documentation.
+
+## 3. Estimated Time
+
+The project prototype can be completed in approximately 8 days.
+
+- Planning: 2 days
+- RTL design: 3 days
+- Testing and simulation: 2 days
+- Documentation: 1 day
+
+## 4. Rough Cost
+
+The simulation prototype uses free tools, so no hardware cost is required.
+
+For real-world installation, sensors, controller hardware and installation costs must be estimated after a site survey.
+
+## 5. Risks
+
+- Real traffic sensors are not connected.
+- Actual traffic conditions may differ from simulation.
+- Field testing is required before installation.
+- Pedestrian safety needs additional validation.
+
+## 6. Success Measurement
+
+The target is to reduce evening traffic queues by 40%. This must be verified through real traffic measurements before and after installation.
+
+## 7. Conclusion
+
+This project demonstrates an adaptive traffic signal controller using Verilog HDL and Vivado simulation. It can be developed further for real-world traffic management.
+`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+// Company: 
+// Engineer: 
+// 
+// Create Date: 21.12.2026 17:20:13
+// Design Name: 
+// Module Name: Adaptive_Traffic_Controller
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
+// Revision:
+// Revision 0.01 - File Created
+// Additional Comments:
+// 
+//////////////////////////////////////////////////////////////////////////////////
+
+
+module traffic_controller (
+    input clk,
+    input rst,
+    input [1:0] queue_n,
+    input [1:0] queue_s,
+    input [1:0] queue_e,
+    input [1:0] queue_w,
+
+    output reg ns_green,
+    output reg ns_yellow,
+    output reg ew_green,
+    output reg ew_yellow,
+    output reg ped_walk
+);
+
+    localparam NS_GREEN  = 3'd0;
+    localparam NS_YELLOW = 3'd1;
+    localparam NS_PED    = 3'd2;
+    localparam EW_GREEN  = 3'd3;
+    localparam EW_YELLOW = 3'd4;
+    localparam EW_PED    = 3'd5;
+
+    reg [2:0] state;
+    reg [4:0] timer;
+    reg [4:0] green_limit;
+
+    reg [1:0] max_ns;
+    reg [1:0] max_ew;
+
+    always @(*) begin
+        max_ns = (queue_n > queue_s) ? queue_n : queue_s;
+        max_ew = (queue_e > queue_w) ? queue_e : queue_w;
+    end
+
+    function [4:0] calc_green;
+        input [1:0] queue;
+        begin
+            case (queue)
+                2'b00: calc_green = 5;
+                2'b01: calc_green = 8;
+                2'b10: calc_green = 11;
+                2'b11: calc_green = 14;
+                default: calc_green = 5;
+            endcase
+        end
+    endfunction
+
+    always @(posedge clk or posedge rst) begin
+        if (rst) begin
+            state <= NS_GREEN;
+            timer <= 0;
+            green_limit <= 5;
+        end
+        else begin
+            case (state)
+
+                NS_GREEN: begin
+                    if (timer >= green_limit - 1) begin
+                        state <= NS_YELLOW;
+                        timer <= 0;
+                    end
+                    else
+                        timer <= timer + 1;
+                end
+
+                NS_YELLOW: begin
+                    if (timer >= 1) begin
+                        state <= NS_PED;
+                        timer <= 0;
+                    end
+                    else
+                        timer <= timer + 1;
+                end
+
+                NS_PED: begin
+                    if (timer >= 2) begin
+                        state <= EW_GREEN;
+                        timer <= 0;
+                        green_limit <= calc_green(max_ew);
+                    end
+                    else
+                        timer <= timer + 1;
+                end
+
+                EW_GREEN: begin
+                    if (timer >= green_limit - 1) begin
+                        state <= EW_YELLOW;
+                        timer <= 0;
+                    end
+                    else
+                        timer <= timer + 1;
+                end
+
+                EW_YELLOW: begin
+                    if (timer >= 1) begin
+                        state <= EW_PED;
+                        timer <= 0;
+                    end
+                    else
+                        timer <= timer + 1;
+                end
+
+                EW_PED: begin
+                    if (timer >= 2) begin
+                        state <= NS_GREEN;
+                        timer <= 0;
+                        green_limit <= calc_green(max_ns);
+                    end
+                    else
+                        timer <= timer + 1;
+                end
+
+                default: begin
+                    state <= NS_GREEN;
+                    timer <= 0;
+                    green_limit <= 5;
+                end
+
+            endcase
+        end
+    end
+
+    always @(*) begin
+        ns_green  = 0;
+        ns_yellow = 0;
+        ew_green  = 0;
+        ew_yellow = 0;
+        ped_walk  = 0;
+
+        case (state)
+            NS_GREEN:  ns_green  = 1;
+            NS_YELLOW: ns_yellow = 1;
+            NS_PED:    ped_walk  = 1;
+            EW_GREEN:  ew_green  = 1;
+            EW_YELLOW: ew_yellow = 1;
+            EW_PED:    ped_walk  = 1;
+            default:   ped_walk  = 1;
+        endcase
+    end
+
+endmodule
+
+`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+// Company: 
+// Engineer: 
+// 
+// Create Date: 21.12.2026 17:22:24
+// Design Name: 
+// Module Name: traffic_controller_tb
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
+// Revision:
+// Revision 0.01 - File Created
+// Additional Comments:
+// 
+//////////////////////////////////////////////////////////////////////////////////
+
+
+`timescale 1ns / 1ps
+
+module traffic_controller_tb;
+
+    reg clk;
+    reg rst;
+
+    reg [1:0] queue_n;
+    reg [1:0] queue_s;
+    reg [1:0] queue_e;
+    reg [1:0] queue_w;
+
+    wire ns_green;
+    wire ns_yellow;
+    wire ew_green;
+    wire ew_yellow;
+    wire ped_walk;
+
+    traffic_controller uut (
+        .clk(clk),
+        .rst(rst),
+        .queue_n(queue_n),
+        .queue_s(queue_s),
+        .queue_e(queue_e),
+        .queue_w(queue_w),
+        .ns_green(ns_green),
+        .ns_yellow(ns_yellow),
+        .ew_green(ew_green),
+        .ew_yellow(ew_yellow),
+        .ped_walk(ped_walk)
+    );
+
+    // Clock generation
+    always #5 clk = ~clk;
+
+    initial begin
+        clk = 0;
+        rst = 1;
+
+        queue_n = 2'b11;
+        queue_s = 2'b10;
+        queue_e = 2'b01;
+        queue_w = 2'b00;
+
+        #20;
+        rst = 0;
+
+        // Test 1: North-South traffic
+        #200;
+        queue_n = 2'b01;
+        queue_s = 2'b01;
+
+        // Test 2: East-West traffic
+        #200;
+        queue_e = 2'b11;
+        queue_w = 2'b10;
+
+        // Test 3: Equal traffic
+        #200;
+        queue_n = 2'b10;
+        queue_s = 2'b10;
+        queue_e = 2'b10;
+        queue_w = 2'b10;
+
+        #200;
+
+        $display("Traffic controller simulation completed.");
+        $finish;
+    end
+
+    initial begin
+        $monitor("Time=%0t | NS Green=%b | NS Yellow=%b | EW Green=%b | EW Yellow=%b | Pedestrian=%b",
+                 $time, ns_green, ns_yellow,
+                 ew_green, ew_yellow, ped_walk);
+    end
+
+endmodule
